@@ -1556,7 +1556,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "litellm", specifier = ">=1.75,!=1.107.0" },
+    { name = "litellm", specifier = ">=1.104.0,!=1.107.0" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.39" },
     { name = "opentelemetry-sdk", specifier = ">=1.39" },
 ]

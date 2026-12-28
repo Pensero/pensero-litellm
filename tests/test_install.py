@@ -92,3 +92,15 @@ def test_finds_the_host_path_of_the_config():
     }
     assert install.container_config(container) == Path("/srv/litellm/config.yaml")
     assert install.container_config({"Config": {"Cmd": ["--port", "4000"]}, "Mounts": []}) is None
+
+
+def test_minimum_litellm_matches_the_package():
+    assert f'"litellm>={install.MIN_LITELLM},' in (ROOT / "pyproject.toml").read_text()
+
+
+def test_image_build_keeps_the_litellm_version_of_the_proxy(monkeypatch):
+    calls = []
+    monkeypatch.setattr(install, "run", lambda *a, **k: calls.append(k["stdin"]))
+    install.build_image("ghcr.io/berriai/litellm:v1.106.2")
+    assert calls[0].startswith("FROM ghcr.io/berriai/litellm:v1.106.2\n")
+    assert f'"litellm==$(python -c "{install.LITELLM_VERSION}")"' in calls[0]
