@@ -33,10 +33,14 @@ PENSERO_ENDPOINT = "https://app.pensero.ai/otel"
 NEW_PROXY_IMAGE = (
     "ghcr.io/berriai/litellm:v1.106.2@sha256:7294b90f868c5c38c99b83021c7ba46f9b439e95f8e32964c925c7d2563a03f7"
 )
+MIN_LITELLM = "1.104.0"
+LITELLM_VERSION = "from importlib.metadata import version; print(version('litellm'))"
 # The LiteLLM image has no pip, so the build copies in uv and installs into the image's own Python.
-DOCKERFILE = """FROM {base}
+# The litellm pin makes the install fail on a vulnerable proxy: an upgrade without the proxy extras breaks it.
+DOCKERFILE = f"""FROM {{base}}
 COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
-RUN uv pip install --no-cache --python "$(command -v python)" "{package}"
+RUN uv pip install --no-cache --python "$(command -v python)" "{{package}}" \\
+    "litellm==$(python -c "{LITELLM_VERSION}")"
 """
 
 yaml = YAML()
@@ -149,7 +153,7 @@ def build_image(base: str) -> str:
     # A second run builds again from the image of the first run, so it keeps the same tag.
     name = base.rsplit("/", 1)[-1].replace(":", "-").replace("@", "-")
     tag = base if base.startswith("pensero-litellm:") else f"pensero-litellm:{name}"
-    say(f"Building {tag} from {base} with {PACKAGE} ...")
+    say(f"Building {tag} from {base} with {PACKAGE} (needs LiteLLM {MIN_LITELLM} or later) ...")
     run("docker", "build", "-q", "-t", tag, "-", stdin=DOCKERFILE.format(base=base, package=PACKAGE))
     return tag
 
@@ -193,7 +197,8 @@ def install_compose(container: dict, args) -> None:
     service = compose["services"][service_name]
     if "build" in service:
         sys.exit(
-            f"Service `{service_name}` builds its own image. Add this line to its Dockerfile and run this again:\n"
+            f"Service `{service_name}` builds its own image. Use LiteLLM {MIN_LITELLM} or later, add this line to its "
+            f"Dockerfile and run this again:\n"
             f"  RUN uv pip install --system {PACKAGE}   (or: pip install {PACKAGE})"
         )
     config = container_config(container) or Path(ask("Path of the LiteLLM config.yaml on this machine"))
@@ -244,13 +249,15 @@ def install_pip(litellm: str, args) -> None:
         python = sys.executable
     config = Path(args.config or ask("Path of the LiteLLM config.yaml", "config.yaml"))
     settings = otel_settings(args)
+    say(f"{PACKAGE} needs LiteLLM {MIN_LITELLM} or later. The install fails on an older version.")
     if not confirm(f"Install {PACKAGE} with {python} and add the callback to {config}?", args.yes):
         sys.exit("Nothing changed.")
+    pin = f"litellm=={run(*python.split(), '-c', LITELLM_VERSION, capture=True).strip()}"
     try:
         run(*python.split(), "-m", "pip", "--version", capture=True)
-        run(*python.split(), "-m", "pip", "install", "-q", PACKAGE)
+        run(*python.split(), "-m", "pip", "install", "-q", PACKAGE, pin)
     except subprocess.CalledProcessError:
-        run("uv", "pip", "install", "-q", "--python", python.split()[0], PACKAGE)
+        run("uv", "pip", "install", "-q", "--python", python.split()[0], PACKAGE, pin)
     add_callback_to_file(config)
     say("\nDone. Set these variables where LiteLLM starts, then restart it:")
     for key, value in settings.items():

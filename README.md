@@ -29,11 +29,13 @@ The script asks for the OTel endpoint (Pensero is the default) and the token or 
 It shows the changes and asks before it writes files or restarts a service. It saves a `.bak` copy of each file
 that it edits. `--debug` sets `OTEL_LOGS_EXPORTER=console` (see [Debug](#debug)); run the script again without it
 to send. Options such as `--endpoint`, `--token`, `--headers` and `--yes` let it run without questions
-(`curl ... | sh -s -- --help`). Kubernetes and Helm: use the manual steps below.
+(`curl ... | sh -s -- --help`). The script does not upgrade LiteLLM: if the proxy is older than 1.104.0, the install
+fails and the proxy does not change. Kubernetes and Helm: use the manual steps below.
 
 ### Manual
 
-Add the package to your LiteLLM proxy image:
+Add the package to your LiteLLM proxy image. It needs LiteLLM 1.104.0 or later, because older versions have
+known vulnerabilities. Upgrade the proxy first if it is older:
 
 ```sh
 pip install pensero-litellm
