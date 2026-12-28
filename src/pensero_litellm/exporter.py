@@ -17,7 +17,7 @@ import requests
 from google.protobuf.json_format import MessageToJson
 from opentelemetry.exporter.otlp.proto.common._log_encoder import encode_logs
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
-from opentelemetry.sdk._logs.export import LogExportResult
+from opentelemetry.sdk._logs.export import LogRecordExportResult
 
 try:
     from opentelemetry.sdk._logs.export import ConsoleLogRecordExporter as ConsoleExporter
@@ -57,17 +57,17 @@ class JsonLogExporter(LogExporter):
         }
         self._session = requests.Session()
 
-    def export(self, batch: Sequence) -> LogExportResult:
+    def export(self, batch: Sequence) -> LogRecordExportResult:
         body = MessageToJson(encode_logs(batch), use_integers_for_enums=True, indent=None)
         try:
             response = self._session.post(self._endpoint, data=body, headers=self._headers, timeout=_TIMEOUT_SECONDS)
         except requests.RequestException as error:
             logger.warning("pensero-litellm: export failed: %s", error)
-            return LogExportResult.FAILURE
+            return LogRecordExportResult.FAILURE
         if not response.ok:
             logger.warning("pensero-litellm: export failed with HTTP %s", response.status_code)
-            return LogExportResult.FAILURE
-        return LogExportResult.SUCCESS
+            return LogRecordExportResult.FAILURE
+        return LogRecordExportResult.SUCCESS
 
     def shutdown(self) -> None:
         self._session.close()
