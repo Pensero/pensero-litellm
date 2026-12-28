@@ -34,13 +34,14 @@ NEW_PROXY_IMAGE = (
     "ghcr.io/berriai/litellm:v1.106.2@sha256:7294b90f868c5c38c99b83021c7ba46f9b439e95f8e32964c925c7d2563a03f7"
 )
 MIN_LITELLM = "1.104.0"
+LITELLM_REQUIREMENT = f"litellm>={MIN_LITELLM},!=1.107.0"
 LITELLM_VERSION = "from importlib.metadata import version; print(version('litellm'))"
 # The LiteLLM image has no pip, so the build copies in uv and installs into the image's own Python.
 # The litellm pin makes the install fail on a vulnerable proxy: an upgrade without the proxy extras breaks it.
 DOCKERFILE = f"""FROM {{base}}
 COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
 RUN uv pip install --no-cache --python "$(command -v python)" "{{package}}" \\
-    "litellm==$(python -c "{LITELLM_VERSION}")"
+    "{LITELLM_REQUIREMENT},==$(python -c "{LITELLM_VERSION}")"
 """
 
 yaml = YAML()
@@ -252,7 +253,7 @@ def install_pip(litellm: str, args) -> None:
     say(f"{PACKAGE} needs LiteLLM {MIN_LITELLM} or later. The install fails on an older version.")
     if not confirm(f"Install {PACKAGE} with {python} and add the callback to {config}?", args.yes):
         sys.exit("Nothing changed.")
-    pin = f"litellm=={run(*python.split(), '-c', LITELLM_VERSION, capture=True).strip()}"
+    pin = f"{LITELLM_REQUIREMENT},=={run(*python.split(), '-c', LITELLM_VERSION, capture=True).strip()}"
     try:
         run(*python.split(), "-m", "pip", "--version", capture=True)
         run(*python.split(), "-m", "pip", "install", "-q", PACKAGE, pin)

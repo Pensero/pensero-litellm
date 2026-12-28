@@ -95,7 +95,7 @@ def test_finds_the_host_path_of_the_config():
 
 
 def test_minimum_litellm_matches_the_package():
-    assert f'"litellm>={install.MIN_LITELLM},' in (ROOT / "pyproject.toml").read_text()
+    assert f'"{install.LITELLM_REQUIREMENT}"' in (ROOT / "pyproject.toml").read_text()
 
 
 def test_image_build_keeps_the_litellm_version_of_the_proxy(monkeypatch):
@@ -103,4 +103,14 @@ def test_image_build_keeps_the_litellm_version_of_the_proxy(monkeypatch):
     monkeypatch.setattr(install, "run", lambda *a, **k: calls.append(k["stdin"]))
     install.build_image("ghcr.io/berriai/litellm:v1.106.2")
     assert calls[0].startswith("FROM ghcr.io/berriai/litellm:v1.106.2\n")
-    assert f'"litellm==$(python -c "{install.LITELLM_VERSION}")"' in calls[0]
+    assert f'"{install.LITELLM_REQUIREMENT},==$(python -c "{install.LITELLM_VERSION}")"' in calls[0]
+
+
+def test_pip_install_checks_the_minimum_when_the_callback_is_already_installed(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(install, "run", lambda *a, **k: calls.append(a) or "1.83.14\n")
+    args = install.argparse.Namespace(config=str(tmp_path / "config.yaml"), debug=True, yes=True)
+    script = tmp_path / "litellm"
+    script.write_text(f"#!{install.sys.executable}\n")
+    install.install_pip(str(script), args)
+    assert calls[-1][-1] == f"{install.LITELLM_REQUIREMENT},==1.83.14"
