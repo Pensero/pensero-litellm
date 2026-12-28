@@ -136,6 +136,9 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
+To release a version, change `version` in `pyproject.toml`, run `uv lock` and merge to `main`. The `publish`
+workflow runs the tests, uploads the package to PyPI and creates the GitHub release.
+
 ## License
 
 MIT
