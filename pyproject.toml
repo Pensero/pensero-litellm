@@ -5,7 +5,7 @@ description = "LiteLLM callback that sends tokens, cost, models and edited lines
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Pensero" }]
 keywords = ["litellm", "opentelemetry", "otel", "ai", "claude-code", "codex"]
 classifiers = [
