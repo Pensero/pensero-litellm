@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["ruamel.yaml>=0.18"]
 # ///
 """Add the pensero-litellm callback to a LiteLLM proxy, or start a new proxy that has it.
